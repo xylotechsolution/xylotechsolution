@@ -4,35 +4,57 @@ import React, { useEffect, useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
 import { useParams } from "next/navigation";
-import { blogsData } from "@/data/blogsData";
-
-// Content Array Types
-type ContentItem =
-  | { type: "intro"; text: string }
-  | { type: "paragraph"; text: string }
-  | { type: "heading"; text: string }
-  | { type: "list"; items: string[] }
-  | { type: "table"; headers: string[]; rows: string[][] }
-  | {
-      type: "cta";
-      title: string;
-      text: string;
-      buttonText: string;
-      buttonLink: string;
-    }
-  | { type: "faq"; question: string; answer: string };
+import { blogService } from "@/features/blogs/blogService";
+import { BlogContentItem, BlogPost } from "@/features/blogs/blog.types";
 
 export default function SingleBlogPage() {
   const params = useParams();
   const slug = params?.slug as string;
 
-  const [isMounted, setIsMounted] = useState<boolean>(false);
+  const [blog, setBlog] = useState<BlogPost | null>(null);
+  const [allBlogs, setAllBlogs] = useState<BlogPost[]>([]);
+  const [loading, setLoading] = useState<boolean>(true);
 
   useEffect(() => {
-    setIsMounted(true);
-  }, []);
+    if (!slug) return;
+    let isMounted = true;
 
-  if (!isMounted) {
+    const loadArticle = async () => {
+      setLoading(true);
+      try {
+        const [singleRes, listRes] = await Promise.allSettled([
+          blogService.getBlogBySlug(slug),
+          blogService.getAllBlogs(),
+        ]);
+
+        if (!isMounted) return;
+
+        const list = listRes.status === "fulfilled" ? listRes.value : [];
+        setAllBlogs(list);
+
+        if (singleRes.status === "fulfilled" && singleRes.value) {
+          setBlog(singleRes.value);
+        } else {
+          const fallback =
+            list.find(
+              (b) => b.slug === slug || String(b.id) === String(slug),
+            ) || null;
+          setBlog(fallback);
+        }
+      } catch (error) {
+        console.error("Failed to fetch blog article:", error);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    loadArticle();
+    return () => {
+      isMounted = false;
+    };
+  }, [slug]);
+
+  if (loading) {
     return (
       <main className="min-h-screen bg-[#080808] text-white flex items-center justify-center">
         <div className="flex items-center gap-3 text-xs font-mono text-zinc-500">
@@ -42,10 +64,6 @@ export default function SingleBlogPage() {
       </main>
     );
   }
-
-  const blog = blogsData.find(
-    (b) => b.slug === slug || b.id.toString() === slug,
-  );
 
   if (!blog) {
     return (
@@ -69,14 +87,12 @@ export default function SingleBlogPage() {
     );
   }
 
-  const recentPosts = blogsData.filter((b) => b.id !== blog.id).slice(0, 4);
-  const relatedPosts = blogsData.filter((b) => b.id !== blog.id).slice(0, 3);
-
-  const tagsList = blog.tags
-    ? typeof blog.tags === "string"
-      ? blog.tags.split(",")
-      : blog.tags
-    : ["Tech", "Engineering", "Web"];
+  const recentPosts = allBlogs
+    .filter((b) => String(b.id) !== String(blog.id))
+    .slice(0, 4);
+  const relatedPosts = allBlogs
+    .filter((b) => String(b.id) !== String(blog.id))
+    .slice(0, 3);
 
   return (
     <main className="min-h-screen bg-[#080808] text-zinc-200 py-28 md:py-36 px-4 sm:px-8 md:px-16 font-sans relative overflow-hidden">
@@ -133,12 +149,12 @@ export default function SingleBlogPage() {
               <div className="flex items-center gap-3.5">
                 <div className="w-11 h-11 rounded-xl bg-gradient-to-br from-[#E1B816] to-amber-700 p-[1px]">
                   <div className="w-full h-full bg-zinc-950 rounded-[11px] flex items-center justify-center font-bold text-[#E1B816]">
-                    {blog.author ? blog.author[0].toUpperCase() : "A"}
+                    {blog.author ? blog.author[0].toUpperCase() : "X"}
                   </div>
                 </div>
                 <div>
                   <p className="text-sm font-semibold text-white">
-                    {blog.author || "Admin"}
+                    {blog.author || "XYLO Tech Team"}
                   </p>
                   <p className="text-xs text-zinc-500">
                     Software Engineer & Technical Writer
@@ -160,6 +176,7 @@ export default function SingleBlogPage() {
                   src={blog.image}
                   alt={blog.title || "Blog Image"}
                   fill
+                  sizes="(max-width: 1024px) 100vw, 66vw"
                   className="object-cover group-hover:scale-105 transition-transform duration-700 ease-out"
                   priority
                 />
@@ -176,7 +193,7 @@ export default function SingleBlogPage() {
 
             {/* DYNAMIC CONTENT RENDERER */}
             <div className="space-y-6 mb-12">
-              {blog.content?.map((item: ContentItem, idx: number) => {
+              {blog.content?.map((item: BlogContentItem, idx: number) => {
                 switch (item.type) {
                   case "intro":
                     return (
@@ -213,7 +230,7 @@ export default function SingleBlogPage() {
                   case "list":
                     return (
                       <ul key={idx} className="space-y-3 my-4">
-                        {item.items.map((listItem, i) => (
+                        {item.items?.map((listItem, i) => (
                           <li
                             key={i}
                             className="flex items-start gap-3 text-zinc-300 text-base md:text-lg"
@@ -234,7 +251,7 @@ export default function SingleBlogPage() {
                         <table className="w-full text-left border-collapse min-w-[500px]">
                           <thead>
                             <tr className="border-b border-white/[0.08] bg-zinc-900/80 text-xs font-mono uppercase tracking-wider text-[#E1B816]">
-                              {item.headers.map((header, i) => (
+                              {item.headers?.map((header, i) => (
                                 <th key={i} className="p-4">
                                   {header}
                                 </th>
@@ -242,7 +259,7 @@ export default function SingleBlogPage() {
                             </tr>
                           </thead>
                           <tbody className="divide-y divide-white/[0.05] text-sm text-zinc-300 font-light">
-                            {item.rows.map((row, rIdx) => (
+                            {item.rows?.map((row, rIdx) => (
                               <tr
                                 key={rIdx}
                                 className="hover:bg-zinc-800/30 transition-colors"
@@ -311,12 +328,12 @@ export default function SingleBlogPage() {
               <span className="text-xs text-zinc-500 font-mono uppercase tracking-wider mr-2">
                 Topic Tags:
               </span>
-              {tagsList.map((tag, idx) => (
+              {blog.tags.map((tag, idx) => (
                 <span
                   key={idx}
                   className="text-xs font-mono bg-zinc-900 border border-zinc-800 text-zinc-400 px-3 py-1.5 rounded-lg hover:border-[#E1B816]/40 hover:text-white transition-colors cursor-default"
                 >
-                  #{tag.trim()}
+                  #{tag}
                 </span>
               ))}
             </div>
@@ -343,7 +360,6 @@ export default function SingleBlogPage() {
 
           {/* SIDEBAR AREA (4 Cols) */}
           <aside className="lg:col-span-4 space-y-8">
-            {/* Widget 1: Article Stats */}
             <div className="p-6 rounded-3xl bg-zinc-900/30 border border-white/[0.08] backdrop-blur-xl sticky top-8">
               <div className="flex items-center gap-2 mb-4">
                 <span className="w-2 h-2 rounded-full bg-[#E1B816]" />
@@ -356,7 +372,7 @@ export default function SingleBlogPage() {
                 <div className="flex justify-between items-center">
                   <span className="text-zinc-500">Author</span>
                   <span className="text-zinc-200 font-sans font-medium">
-                    {blog.author || "Admin"}
+                    {blog.author || "XYLO Tech Team"}
                   </span>
                 </div>
                 <div className="flex justify-between items-center">
@@ -384,7 +400,6 @@ export default function SingleBlogPage() {
               </div>
             </div>
 
-            {/* Widget 2: Recent Articles */}
             {recentPosts.length > 0 && (
               <div className="p-6 rounded-3xl bg-zinc-900/30 border border-white/[0.08] backdrop-blur-xl">
                 <h3 className="text-xs font-bold uppercase tracking-[0.2em] text-zinc-400 mb-6 flex items-center gap-2">

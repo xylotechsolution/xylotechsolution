@@ -6,6 +6,11 @@ export interface BackendTestimonial {
   position?: string;
   company?: string;
   role?: string;
+  row?: number | string;
+  row_number?: number | string;
+  marquee_row?: number | string;
+  order?: number;
+  is_active?: boolean;
 }
 
 export interface TestimonialItem {
@@ -13,4 +18,6 @@ export interface TestimonialItem {
   name: string;
   role: string;
   text: string;
+  row: 1 | 2;
+  order: number;
 }

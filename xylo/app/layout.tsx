@@ -1,8 +1,8 @@
 import type { Metadata } from "next";
 import { Black_Ops_One, Inter } from "next/font/google";
 import "./globals.css";
-import { Providers } from "@/components/providers/Providers";
-import ClientLayoutWrapper from "@/components/providers/ClientLayoutWrapper";
+import Navbar from "@/components/layout/Navbar";
+import Footer from "@/components/layout/Footer";
 
 const blackOpsOne = Black_Ops_One({
   weight: "400",
@@ -16,20 +16,13 @@ const inter = Inter({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://xylotechsolution.com"),
   title: {
     default: "XYLO Tech Solution",
     template: "%s | XYLO Tech Solution",
   },
   description:
     "XYLO Tech Solution builds high-performance websites, premium software, and next-gen intelligent mobile ecosystems in Bangladesh and worldwide.",
-  icons: {
-    icon: [
-      {
-        url: "/xylo logo.svg",
-        type: "image/svg+xml",
-      },
-    ],
-  },
   keywords: [
     "XYLO Tech Solution",
     "XYLO Tech",
@@ -82,9 +75,9 @@ export default function RootLayout({
   return (
     <html lang="en" className={`${blackOpsOne.variable} ${inter.variable}`}>
       <body className="bg-black text-white antialiased">
-        <Providers>
-          <ClientLayoutWrapper>{children}</ClientLayoutWrapper>
-        </Providers>
+        <Navbar />
+        {children}
+        <Footer />
       </body>
     </html>
   );

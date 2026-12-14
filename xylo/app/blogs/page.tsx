@@ -1,25 +1,48 @@
 "use client";
 
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion } from "framer-motion";
 import { FileText, RotateCcw } from "lucide-react";
-import { blogsData } from "@/data/blogsData";
+import { blogService } from "@/features/blogs/blogService";
+import { BlogPost } from "@/features/blogs/blog.types";
 import BlogHero from "@/components/blogs/BlogHero";
 import BlogCard from "@/components/blogs/BlogCard";
 import BlogsCTA from "@/components/blogs/BlogsCTA";
 
 export default function BlogsPage() {
+  const [blogs, setBlogs] = useState<BlogPost[]>([]);
+  const [loading, setLoading] = useState(true);
   const [activeCategory, setActiveCategory] = useState<string>("All");
+
+  useEffect(() => {
+    let isMounted = true;
+
+    const loadBlogs = async () => {
+      try {
+        const data = await blogService.getAllBlogs();
+        if (isMounted) setBlogs(data);
+      } catch (error) {
+        console.error("Failed to fetch blogs:", error);
+      } finally {
+        if (isMounted) setLoading(false);
+      }
+    };
+
+    loadBlogs();
+    return () => {
+      isMounted = false;
+    };
+  }, []);
 
   const categories = [
     "All",
-    ...Array.from(new Set(blogsData.map((b) => b.category).filter(Boolean))),
+    ...Array.from(new Set(blogs.map((b) => b.category).filter(Boolean))),
   ];
 
   const filteredBlogs =
     activeCategory === "All"
-      ? blogsData
-      : blogsData.filter((b) => b.category === activeCategory);
+      ? blogs
+      : blogs.filter((b) => b.category === activeCategory);
 
   return (
     <main className="relative w-full bg-black text-white overflow-hidden pt-36 pb-24 font-sans min-h-screen">
@@ -27,12 +50,11 @@ export default function BlogsPage() {
       <div className="absolute top-20 left-1/2 -translate-x-1/2 w-[700px] h-[700px] bg-[#E1B816]/5 blur-[150px] pointer-events-none rounded-full" />
 
       <div className="max-w-7xl mx-auto px-6 md:px-20 relative z-10">
-        {/* ─── SECTION [01]: HERO HEADER ─── */}
+        {/* SECTION [01]: HERO HEADER */}
         <BlogHero />
 
-        {/* ─── SECTION [02]: ARTICLES & GRID ─── */}
+        {/* SECTION [02]: ARTICLES & GRID */}
         <div className="mb-20">
-          {/* [02] Section Header */}
           <div className="space-y-4 mb-10 text-left">
             <motion.div
               initial={{ opacity: 0, y: -10 }}
@@ -75,15 +97,23 @@ export default function BlogsPage() {
             ))}
           </div>
 
-          {/* Blog Grid or Empty State */}
-          {filteredBlogs.length > 0 ? (
+          {/* Loading / Blog Grid / Empty State */}
+          {loading ? (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+              {[1, 2, 3, 4].map((n) => (
+                <div
+                  key={n}
+                  className="h-[380px] rounded-3xl bg-white/[0.03] border border-white/10 animate-pulse"
+                />
+              ))}
+            </div>
+          ) : filteredBlogs.length > 0 ? (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
               {filteredBlogs.map((blog, index) => (
                 <BlogCard key={blog.id} blog={blog} index={index} />
               ))}
             </div>
           ) : (
-            /* ── EMPTY STATE UI (Kono blog na thakle jeta dekhabe) ── */
             <motion.div
               initial={{ opacity: 0, scale: 0.95 }}
               animate={{ opacity: 1, scale: 1 }}
@@ -118,7 +148,7 @@ export default function BlogsPage() {
         </div>
       </div>
 
-      {/* ─── SECTION [03]: NEXT STEP / CTA ─── */}
+      {/* SECTION [03]: NEXT STEP / CTA */}
       <BlogsCTA />
     </main>
   );

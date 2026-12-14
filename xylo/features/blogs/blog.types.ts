@@ -1,54 +1,54 @@
-export interface BlogReaction {
-  id: number;
-  blog: number;
-  user: string;
-  reaction_type: string;
-  created_at: string;
-}
+export type BlogContentItem =
+  | { type: "intro"; text: string }
+  | { type: "paragraph"; text: string }
+  | { type: "heading"; text: string }
+  | { type: "list"; items: string[] }
+  | { type: "table"; headers: string[]; rows: string[][] }
+  | {
+      type: "cta";
+      title: string;
+      text: string;
+      buttonText: string;
+      buttonLink: string;
+    }
+  | { type: "faq"; question: string; answer: string };
 
-export interface BlogReply {
-  id: number;
-  comment: number;
-  user: string;
-  text: string;
-  emoji?: string;
-  created_at: string;
+export interface BackendBlogPost {
+  id: number | string;
+  title: string;
+  slug?: string;
+  description?: string;
+  excerpt?: string;
+  content?: BlogContentItem[] | string | null;
+  author?: string;
+  category?: string;
+  badge?: string;
+  read_time?: string;
+  readTime?: string;
+  image?: string | null;
+  video?: string | null;
+  tags?: string | string[] | null;
+  date?: string;
+  published_date?: string;
+  created_at?: string;
   updated_at?: string;
+  is_published?: boolean;
   is_active?: boolean;
-}
-
-export interface BlogComment {
-  id: number;
-  blog: number;
-  user: string;
-  text: string;
-  emoji?: string;
-  created_at: string;
-  updated_at?: string;
-  is_active?: boolean;
-  replies?: BlogReply[];
-  reaction_count?: string;
-  reply_count?: string;
+  order?: number;
 }
 
 export interface BlogPost {
-  id: number;
+  id: number | string;
+  slug: string;
   title: string;
   description: string;
+  category: string;
+  badge?: string;
+  readTime: string;
+  date: string;
   author: string;
-  author_id?: number;
-  video?: string;
-  image?: string;
-  created_at: string;
-  updated_at?: string;
-  published_date?: string;
-  is_published?: boolean;
-  slug: string;
-  tags?: string;
-  category?: string;
-  reactions?: BlogReaction[];
-  comments?: BlogComment[];
-  total_reactions?: string;
-  comment_count?: string;
-  share_count?: string;
+  image: string;
+  tags: string[];
+  content: BlogContentItem[];
+  order: number;
 }
